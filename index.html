@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="bn" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>বনভূমি অর্গানিক — অ্যাডমিন ও অপারেশন ড্যাশবোর্ড</title>
+
+  <!-- Google Fonts: Hind Siliguri -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Hind Siliguri"', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              600: '#15803d',
+              700: '#166534',
+              800: '#14532d',
+              900: '#052e16',
+            },
+            honey: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons, Chart.js & Alpine.js -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+      font-family: 'Hind Siliguri', sans-serif;
+    }
+    [x-cloak] { display: none !important; }
+    .tap-target { min-height: 44px; min-width: 44px; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(21, 128, 61, 0.3); border-radius: 9999px; }
+  </style>
+</head>
+<body
+  x-data="organicAdminApp()"
+  x-init="initDashboard()"
+  :class="{ 'dark bg-slate-950 text-slate-100': darkMode, 'bg-[#f4f8f5] text-slate-900': !darkMode }"
+  class="min-h-screen flex flex-col lg:flex-row transition-colors duration-200"
+>
+
+  <!-- ======================================================================
+       ১. অ্যাডমিন লগইন গেট (id: admin / pass: admin)
+       ====================================================================== -->
+  <div
+    x-show="!isLoggedIn"
+    x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-emerald-950/90 backdrop-blur-md"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-7 sm:p-8 shadow-2xl border border-emerald-500/20 space-y-6">
+      <div class="text-center space-y-2.5">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-forest-700 to-forest-900 text-amber-400 flex items-center justify-center mx-auto shadow-lg">
+          <svg viewBox="0 0 40 40" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 5C20 5 9 17.5 9 25C9 31.0751 13.9249 36 20 36C26.0751 36 31 31.0751 31 25C31 17.5 20 5 20 5Z" fill="#F59E0B"/>
+            <path d="M27 9C31 9 34 11 34 15C30 15 27 13 27 9Z" fill="#4ADE80"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-extrabold text-forest-900 dark:text-emerald-400">বনভূমি অর্গানিক</h1>
+        <p class="text-xs sm:text-sm font-semibold text-amber-600 dark:text-amber-400">অ্যাডমিন ও ওয়েবসাইট কন্ট্রোল প্যানেল</p>
+      </div>
+
+      <form @submit.prevent="handleLogin()" class="space-y-4 text-sm">
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">অ্যাডমিন আইডি</label>
+          <input
+            type="text"
+            x-model="loginInput.id"
+            required
+            placeholder="admin"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:border-forest-700 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">পাসওয়ার্ড</label>
+          <input
+            type="password"
+            x-model="loginInput.pass"
+            required
+            placeholder="admin"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:border-forest-700 focus:outline-none"
+          />
+        </div>
+
+        <p x-show="loginError" x-text="loginError" class="text-xs font-bold text-rose-600 bg-rose-500/10 px-3 py-2 rounded-xl"></p>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-forest-700 to-emerald-600 hover:from-forest-800 hover:to-emerald-700 text-white font-bold text-base shadow-lg transition cursor-pointer"
+        >
+          ড্যাশবোর্ডে প্রবেশ করুন
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+        <span>ডিফল্ট আইডি: <strong class="text-forest-700 dark:text-emerald-400">admin / admin</strong></span>
+        <button type="button" @click="loginInput.id='admin'; loginInput.pass='admin'; handleLogin()" class="text-amber-600 font-bold hover:underline cursor-pointer">
+          এক ক্লিকে লগইন →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       ২. রঙিন ডেস্কটপ সাইডবার নেভিগেশন
+       ====================================================================== -->
+  <aside class="hidden lg:flex flex-col w-68 shrink-0 bg-gradient-to-b from-forest-900 via-[#0d3b22] to-emerald-950 text-white sticky top-0 h-screen z-30 shadow-xl">
+    <!-- Brand Logo -->
+    <div class="h-20 px-5 flex items-center gap-3 border-b border-white/10">
+      <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+        <svg viewBox="0 0 40 40" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 5C20 5 9 17.5 9 25C9 31.0751 13.9249 36 20 36C26.0751 36 31 31.0751 31 25C31 17.5 20 5 20 5Z" fill="#F59E0B"/>
+          <path d="M27 9C31 9 34 11 34 15C30 15 27 13 27 9Z" fill="#4ADE80"/>
+        </svg>
+      </div>
+      <div>
+        <span class="font-extrabold text-lg text-white block leading-none">বনভূমি অর্গানিক</span>
+        <span class="text-[11px] text-amber-300 font-semibold mt-1 block">অপারেশন কন্ট্রোল প্যানেল</span>
+      </div>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="flex-1 overflow-y-auto p-4 space-y-1.5">
+      <template x-for="item in menuItems" :key="item.id">
+        <button
+          @click="switchTab(item.id)"
+          :class="activeTab === item.id
+            ? 'bg-gradient-to-r from-amber-500 to-amber-400 text-forest-950 font-extrabold shadow-md'
+            : 'text-emerald-100/85 hover:bg-white/10 font-semibold'"
+          class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl text-sm transition cursor-pointer tap-target"
+        >
+          <span class="flex items-center gap-3">
+            <i :data-lucide="item.icon" class="w-5 h-5 shrink-0"></i>
+            <span x-text="item.label"></span>
+          </span>
+          <span
+            x-show="item.id === 'orders' && pendingOrdersCount > 0"
+            class="px-2 py-0.5 rounded-full text-[11px] font-extrabold"
+            :class="activeTab === item.id ? 'bg-forest-900 text-amber-300' : 'bg-rose-500 text-white'"
+            x-text="toBn(pendingOrdersCount)"
+          ></span>
+        </button>
+      </template>
+    </nav>
+
+    <!-- Bottom Admin Info & Lock -->
+    <div class="p-4 border-t border-white/10 space-y-3">
+      <div class="p-3 rounded-2xl bg-white/10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-amber-400 text-forest-950 font-extrabold flex items-center justify-center shrink-0">অ</div>
+          <div class="truncate">
+            <p class="text-xs font-bold text-white truncate">অভিজিৎ বিশ্বাস</p>
+            <p class="text-[11px] text-emerald-300">প্রধান অ্যাডমিন</p>
+          </div>
+        </div>
+        <button @click="logout()" class="p-2 rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500 hover:text-white transition cursor-pointer" title="লগআউট">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ======================================================================
+       ৩. মোবাইল মেনু ড্রয়ার
+       ====================================================================== -->
+  <div x-show="mobileDrawer" x-cloak class="fixed inset-0 z-50 lg:hidden flex">
+    <div @click="mobileDrawer = false" class="fixed inset-0 bg-slate-950/65 backdrop-blur-xs"></div>
+    <div class="relative w-72 max-w-[85vw] bg-forest-900 text-white h-full flex flex-col z-10 p-4 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <span class="font-extrabold text-lg text-amber-400">বনভূমি অর্গানিক</span>
+        <button @click="mobileDrawer = false" class="p-2 rounded-xl bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <nav class="flex-1 space-y-1.5">
+        <template x-for="item in menuItems" :key="item.id">
+          <button
+            @click="switchTab(item.id); mobileDrawer = false"
+            :class="activeTab === item.id ? 'bg-amber-400 text-forest-950 font-extrabold' : 'text-emerald-100 hover:bg-white/10'"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition"
+          >
+            <i :data-lucide="item.icon" class="w-5 h-5"></i>
+            <span x-text="item.label"></span>
+          </button>
+        </template>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       ৪. মূল ড্যাশবোর্ড কন্টেন্ট এরিয়া
+       ====================================================================== -->
+  <div class="flex-1 flex flex-col min-w-0 max-w-full pb-20 lg:pb-6">
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-20 h-16 sm:h-20 px-4 sm:px-6 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-emerald-950/10 dark:border-slate-800 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button @click="mobileDrawer = true" class="lg:hidden p-2.5 rounded-xl bg-emerald-50 dark:bg-slate-800 text-forest-800 dark:text-emerald-300">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold text-forest-900 dark:text-white truncate" x-text="currentTabTitle"></h1>
+          <p class="hidden sm:block text-xs text-slate-500 dark:text-slate-400" x-text="currentTabSubtitle"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Quick Add Order Button -->
+        <button
+          @click="openNewOrderModal()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-forest-700 to-emerald-600 text-white text-xs sm:text-sm font-bold shadow-sm hover:opacity-95 transition cursor-pointer tap-target"
+        >
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>নতুন অর্ডার যোগ করুন</span>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button
+          @click="toggleDark()"
+          class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-amber-300 transition cursor-pointer tap-target"
+          title="ডার্ক / লাইট মোড"
+        >
+          <i :data-lucide="darkMode ? 'sun' : 'moon'" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Viewport -->
+    <main class="flex-1 p-4 sm:p-6 max-w-[1500px] w-full mx-auto space-y-6">
+
+      <!-- ==================================================================
+           ট্যাব ১: মূল ড্যাশবোর্ড (ওভারভিউ, রঙিন কার্ড, গ্রাফ ও সাম্প্রতিক অর্ডার)
+           ================================================================== -->
+      <div x-show="activeTab === 'overview'" class="space-y-6">
+        <!-- ৪টি রঙিন KPI সামারি কার্ড -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Card 1: Total Sales -->
+          <div class="rounded-3xl p-5 bg-gradient-to-br from-emerald-600 to-forest-800 text-white shadow-lg space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-100">সর্বমোট বিক্রি</span>
+              <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center">
+                <i data-lucide="banknote" class="w-5 h-5 text-amber-300"></i>
+              </div>
+            </div>
+            <p class="text-2xl sm:text-3xl font-extrabold" x-text="formatTaka(metrics.totalRevenue)"></p>
+            <p class="text-xs text-emerald-100 flex items-center gap-1">
+              <i data-lucide="trending-up" class="w-3.5 h-3.5 text-amber-300"></i>
+              <span>মোট <strong x-text="toBn(orders.length)"></strong> টি অর্ডার থেকে আয়</span>
+            </p>
+          </div>
+
+          <!-- Card 2: Net Profit -->
+          <div class="rounded-3xl p-5 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-100">আনুমানিক নিট লাভ</span>
+              <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center">
+                <i data-lucide="wallet" class="w-5 h-5 text-white"></i>
+              </div>
+            </div>
+            <p class="text-2xl sm:text-3xl font-extrabold" x-text="formatTaka(metrics.netProfit)"></p>
+            <p class="text-xs text-amber-50">খরচ ও ডেলিভারি বাদে সরাসরি মুনাফা</p>
+          </div>
+
+          <!-- Card 3: Active Deliveries -->
+          <div class="rounded-3xl p-5 bg-gradient-to-br from-sky-600 to-blue-700 text-white shadow-lg space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-100">চলমান হোম ডেলিভারি</span>
+              <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center">
+                <i data-lucide="truck" class="w-5 h-5 text-white"></i>
+              </div>
+            </div>
+            <p class="text-2xl sm:text-3xl font-extrabold" x-text="toBn(pendingOrdersCount) + ' টি'"></p>
+            <p class="text-xs text-sky-100">কুরিয়ার ও রাইডারের মাধ্যমে পথে আছে</p>
+          </div>
+
+          <!-- Card 4: Stock & COD Pending -->
+          <div class="rounded-3xl p-5 bg-gradient-to-br from-rose-600 to-pink-700 text-white shadow-lg space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-100">বাকি COD পেমেন্ট</span>
+              <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center">
+                <i data-lucide="clock" class="w-5 h-5 text-amber-300"></i>
+              </div>
+            </div>
+            <p class="text-2xl sm:text-3xl font-extrabold" x-text="formatTaka(metrics.codPendingAmount)"></p>
+            <p class="text-xs text-rose-100"><strong x-text="toBn(metrics.codPendingCount)"></strong> টি অর্ডারের টাকা সংগ্রহ বাকি</p>
+          </div>
+        </div>
+
+        <!-- চার্ট ও প্যাকেজ বিক্রয় বিশ্লেষণ -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- সাপ্তাহিক বিক্রয় গ্রাফ -->
+          <div class="lg:col-span-2 rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-emerald-950/10 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-forest-900 dark:text-white">সাপ্তাহিক বিক্রয় ও লাভের গ্রাফ</h2>
+                <p class="text-xs text-slate-500">গত ৭ দিনের অর্ডার ও নিট মুনাফার তুলনামূলক চিত্র</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-forest-800 dark:text-emerald-300 text-xs font-bold">লাইভ আপডেট</span>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="weeklySalesChart"></canvas>
+            </div>
+          </div>
+
+          <!-- প্যাকেজ অনুযায়ী বিক্রয় -->
+          <div class="rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-emerald-950/10 dark:border-slate-800 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-forest-900 dark:text-white">প্যাকেজ অনুযায়ী চাহিদা</h2>
+              <p class="text-xs text-slate-500">৫০০ গ্রাম, ১ কেজি ও ২ কেজি কম্বোর অনুপাত</p>
+            </div>
+            <div class="relative h-64 w-full flex items-center justify-center">
+              <canvas id="packageShareChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- সাম্প্রতিক অর্ডার কুইক টেবিল -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-emerald-950/10 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-forest-900 dark:text-white">সাম্প্রতিক কাস্টমার অর্ডারসমূহ</h3>
+              <p class="text-xs text-slate-500">ল্যান্ডিং পেজ ও ফোনে আসা সর্বশেষ অর্ডার তালিকা</p>
+            </div>
+            <button @click="switchTab('orders')" class="text-xs font-bold text-forest-700 dark:text-emerald-400 hover:underline cursor-pointer">
+              সব অর্ডার পরিচালনা করুন →
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-emerald-50/70 dark:bg-slate-800/70 text-forest-900 dark:text-slate-300 font-bold">
+                <tr>
+                  <th class="p-4">অর্ডার আইডি</th>
+                  <th class="p-4">ক্রেতার নাম ও ফোন</th>
+                  <th class="p-4">প্যাকেজ</th>
+                  <th class="p-4">ডেলিভারি অবস্থা</th>
+                  <th class="p-4">পেমেন্ট</th>
+                  <th class="p-4 text-right">মোট বিল</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                <template x-for="ord in orders.slice(0, 5)" :key="ord.id">
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                    <td class="p-4 font-bold text-forest-700 dark:text-emerald-400" x-text="ord.orderId"></td>
+                    <td class="p-4">
+                      <p class="font-bold" x-text="ord.customerName"></p>
+                      <p class="text-xs text-slate-500" x-text="ord.phone"></p>
+                    </td>
+                    <td class="p-4 font-medium" x-text="ord.packageName"></td>
+                    <td class="p-4">
+                      <span
+                        class="px-2.5 py-1 rounded-full text-xs font-bold"
+                        :class="statusBadgeClass(ord.deliveryStatus)"
+                        x-text="ord.deliveryStatus"
+                      ></span>
+                    </td>
+                    <td class="p-4">
+                      <span
+                        class="px-2.5 py-0.5 rounded-full text-xs font-bold"
+                        :class="ord.paymentStatus === 'পরিশোধিত' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                        x-text="ord.paymentStatus"
+                      ></span>
+                    </td>
+                    <td class="p-4 text-right font-extrabold" x-text="formatTaka(ord.totalAmount)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           ট্যাব ২: অর্ডার ও ডেলিভারি ম্যানেজমেন্ট
+           ================================================================== -->
+      <div x-show="activeTab === 'orders'" x-cloak class="space-y-5">
+        <!-- ফিল্টার ও সার্চ বার -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 p-4 border border-emerald-950/10 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <template x-for="st in ['সব অর্ডার', 'নতুন অর্ডার', 'প্যাকেজিং সম্পন্ন', 'কুরিয়ারে পাঠানো হয়েছে', 'ডেলিভারি সম্পন্ন']" :key="st">
+              <button
+                @click="orderStatusFilter = st"
+                :class="orderStatusFilter === st ? 'bg-forest-700 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
+                x-text="st"
+              ></button>
+            </template>
+          </div>
+          <div class="relative w-full md:w-64">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </span>
+            <input
+              type="text"
+              x-model="orderSearch"
+              placeholder="নাম, ফোন বা অর্ডার আইডি খুঁজুন..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:border-forest-700 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- অর্ডার কার্ড গ্রিড -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <template x-for="ord in filteredOrders" :key="ord.id">
+            <div class="rounded-3xl bg-white dark:bg-slate-900 p-5 border border-emerald-950/10 dark:border-slate-800 shadow-sm space-y-4">
+              <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-forest-700 dark:text-emerald-400 text-sm" x-text="ord.orderId"></span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold" :class="statusBadgeClass(ord.deliveryStatus)" x-text="ord.deliveryStatus"></span>
+                  </div>
+                  <p class="font-bold text-base mt-1" x-text="ord.customerName + ' • ' + ord.phone"></p>
+                  <p class="text-xs text-slate-500 mt-0.5" x-text="'ঠিকানা: ' + ord.address"></p>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-lg font-extrabold text-forest-800 dark:text-emerald-300" x-text="formatTaka(ord.totalAmount)"></p>
+                  <span
+                    class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold mt-1"
+                    :class="ord.paymentStatus === 'পরিশোধিত' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                    x-text="'COD: ' + ord.paymentStatus"
+                  ></span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl">
+                <span><strong>প্যাকেজ:</strong> <span x-text="ord.packageName"></span></span>
+                <span><strong>কুরিয়ার:</strong> <span x-text="ord.courier"></span></span>
+              </div>
+
+              <!-- স্ট্যাটাস আপডেট বাটন -->
+              <div class="grid grid-cols-4 gap-1.5">
+                <template x-for="step in ['নতুন অর্ডার', 'প্যাকেজিং সম্পন্ন', 'কুরিয়ারে পাঠানো হয়েছে', 'ডেলিভারি সম্পন্ন']" :key="step">
+                  <button
+                    @click="updateOrderStatus(ord.id, step)"
+                    :class="ord.deliveryStatus === step ? 'bg-forest-700 text-white border-forest-700' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700 hover:border-forest-600'"
+                    class="py-2 px-1.5 rounded-xl border text-[11px] font-bold text-center transition cursor-pointer"
+                    x-text="step"
+                  ></button>
+                </template>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <button
+                  @click="deleteOrder(ord.id)"
+                  class="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
+                >
+                  অর্ডার বাতিল / মুছুন
+                </button>
+                <button
+                  x-show="ord.paymentStatus !== 'পরিশোধিত'"
+                  @click="markPaid(ord.id)"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
+                >
+                  ✓ টাকা বুঝে পেয়েছি (Paid)
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           ট্যাব ৩: প্রোডাক্ট ও স্টক ম্যানেজমেন্ট (প্যাকেজ, দাম ও স্টক)
+           ================================================================== -->
+      <div x-show="activeTab === 'products'" x-cloak class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <template x-for="pkg in packages" :key="pkg.id">
+            <div class="rounded-3xl bg-white dark:bg-slate-900 p-6 border border-emerald-950/10 dark:border-slate-800 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold" x-text="pkg.badge"></span>
+                <span
+                  class="px-2.5 py-1 rounded-full text-xs font-bold"
+                  :class="pkg.stock <= 10 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'"
+                  x-text="'স্টক: ' + toBn(pkg.stock) + ' জার'"
+                ></span>
+              </div>
+
+              <div>
+                <h3 class="text-lg font-extrabold text-forest-900 dark:text-white" x-text="pkg.title"></h3>
+                <p class="text-xs text-slate-500 mt-1" x-text="pkg.subtitle"></p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 pt-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-500 mb-1">বিক্রয় মূল্য (৳)</label>
+                  <input type="number" x-model.number="pkg.price" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-500 mb-1">ডেলিভারি চার্জ (৳)</label>
+                  <input type="number" x-model.number="pkg.shipping" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold text-sm" />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                  <button @click="if(pkg.stock > 0) pkg.stock--; savePackages()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold cursor-pointer">-</button>
+                  <span class="text-xs font-bold" x-text="toBn(pkg.stock) + ' টি'"></span>
+                  <button @click="pkg.stock += 5; savePackages()" class="w-8 h-8 rounded-lg bg-emerald-100 text-forest-800 font-bold cursor-pointer">+৫</button>
+                </div>
+                <button @click="savePackages()" class="px-4 py-2 rounded-xl bg-forest-700 text-white text-xs font-bold cursor-pointer">
+                  দাম সেভ করুন
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           ট্যাব ৪: কাস্টমার রিভিউ ও অফার সেটিংস
+           ================================================================== -->
+      <div x-show="activeTab === 'reviews'" x-cloak class="space-y-6">
+        <div class="rounded-3xl bg-white dark:bg-slate-900 p-6 border border-emerald-950/10 dark:border-slate-800 shadow-sm space-y-4">
+          <h3 class="text-lg font-extrabold text-forest-900 dark:text-white">নতুন কাস্টমার রিভিউ যোগ করুন</h3>
+          <form @submit.prevent="addReview()" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <input type="text" required x-model="newReview.name" placeholder="ক্রেতার নাম (যেমন: রফিকুল ইসলাম)" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+            <input type="text" required x-model="newReview.city" placeholder="জেলা ও প্যাকেজ (যেমন: সিলেট • ১ কেজি)" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+            <button type="submit" class="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-forest-950 font-extrabold cursor-pointer">
+              রিভিউ প্রকাশ করুন
+            </button>
+            <textarea rows="2" required x-model="newReview.comment" placeholder="ক্রেতার মতামত লিখুন..." class="sm:col-span-3 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></textarea>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <template x-for="rev in reviews" :key="rev.id">
+            <div class="rounded-3xl bg-white dark:bg-slate-900 p-5 border border-emerald-950/10 dark:border-slate-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-amber-500 font-bold text-sm">★★★★★ ৫.০</span>
+                <button @click="deleteReview(rev.id)" class="text-xs text-rose-500 hover:underline cursor-pointer">মুছুন</button>
+              </div>
+              <p class="text-sm text-slate-600 dark:text-slate-300" x-text="'“' + rev.comment + '”'"></p>
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <p class="text-xs font-bold text-forest-900 dark:text-white" x-text="rev.name"></p>
+                <p class="text-[11px] text-slate-500" x-text="rev.city"></p>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           ট্যাব ৫: ওয়েবসাইট সেটিংস ও অফার ব্যানার কাস্টমাইজেশন
+           ================================================================== -->
+      <div x-show="activeTab === 'settings'" x-cloak class="max-w-2xl rounded-3xl bg-white dark:bg-slate-900 p-6 sm:p-8 border border-emerald-950/10 dark:border-slate-800 shadow-sm space-y-5">
+        <h3 class="text-lg font-extrabold text-forest-900 dark:text-white">ওয়েবসাইট ও ডেলিভারি সেটিংস</h3>
+        <div class="space-y-4 text-sm">
+          <div>
+            <label class="block font-bold mb-1">ব্র্যান্ডের নাম</label>
+            <input type="text" x-model="siteSettings.brandName" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">হটলাইন মোবাইল নম্বর</label>
+            <input type="text" x-model="siteSettings.hotline" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">উপরের অফার ঘোষণা বার্তা</label>
+            <input type="text" x-model="siteSettings.offerBanner" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+          </div>
+          <button @click="saveSiteSettings()" class="px-6 py-3 rounded-2xl bg-forest-700 hover:bg-forest-800 text-white font-bold cursor-pointer">
+            সেটিংস সংরক্ষণ করুন
+          </button>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- মোবাইল বটম নেভিগেশন -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around">
+      <template x-for="item in menuItems.slice(0, 4)" :key="item.id">
+        <button
+          @click="switchTab(item.id)"
+          :class="activeTab === item.id ? 'text-forest-700 dark:text-amber-400 bg-emerald-50 dark:bg-slate-800' : 'text-slate-500'"
+          class="flex flex-col items-center justify-center px-3 py-1.5 rounded-xl text-[11px] font-bold"
+        >
+          <i :data-lucide="item.icon" class="w-5 h-5 mb-0.5"></i>
+          <span x-text="item.shortLabel"></span>
+        </button>
+      </template>
+    </nav>
+  </div>
+
+  <!-- ======================================================================
+       নতুন অর্ডার যোগ করার পপআপ মোডাল
+       ====================================================================== -->
+  <div x-show="newOrderModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-emerald-500/20">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-forest-900 dark:text-white">নতুন ফোন / অনলাইন অর্ডার</h3>
+        <button @click="newOrderModal = false" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form @submit.prevent="createOrder()" class="space-y-3 text-sm">
+        <div>
+          <label class="block font-bold mb-1">ক্রেতার নাম *</label>
+          <input type="text" required x-model="orderForm.customerName" placeholder="যেমন: তানভীর আহমেদ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-bold mb-1">মোবাইল নম্বর *</label>
+          <input type="tel" required x-model="orderForm.phone" placeholder="017XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-bold mb-1">ডেলিভারি ঠিকানা *</label>
+          <input type="text" required x-model="orderForm.address" placeholder="বাসা, রোড, থানা, জেলা" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold mb-1">প্যাকেজ নির্বাচন</label>
+            <select x-model="orderForm.packageId" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <template x-for="p in packages" :key="p.id">
+                <option :value="p.id" x-text="p.title"></option>
+              </template>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">কুরিয়ার সার্ভিস</label>
+            <select x-model="orderForm.courier" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+              <option value="পাঠাও কুরিয়ার">পাঠাও কুরিয়ার</option>
+              <option value="স্টেডফাস্ট কুরিয়ার">স্টেডফাস্ট কুরিয়ার</option>
+              <option value="রেডএক্স ডেলিভারি">রেডএক্স ডেলিভারি</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" @click="newOrderModal = false" class="px-4 py-2 rounded-xl border border-slate-200 font-bold">বাতিল</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-forest-700 text-white font-bold cursor-pointer">অর্ডার সেভ করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- টোস্ট নোটিফিকেশন -->
+  <div x-show="toastMsg" x-cloak class="fixed bottom-20 lg:bottom-6 right-4 z-50 px-5 py-3 rounded-2xl bg-forest-900 text-amber-300 font-bold text-xs sm:text-sm shadow-xl border border-amber-400/30">
+    <span x-text="toastMsg"></span>
+  </div>
+
+  <script>
+    let weeklyChart = null;
+    let packageChart = null;
+
+    function organicAdminApp() {
+      return {
+        isLoggedIn: sessionStorage.getItem('bonobhumi_admin_ok') === 'true',
+        darkMode: localStorage.getItem('bonobhumi_dark') === 'true',
+        activeTab: 'overview',
+        mobileDrawer: false,
+        toastMsg: '',
+        loginInput: { id: 'admin', pass: 'admin' },
+        loginError: '',
+
+        menuItems: [
+          { id: 'overview', label: 'মূল ড্যাশবোর্ড', shortLabel: 'হোম', icon: 'layout-dashboard', subtitle: 'বিক্রয়, লাভ ও ডেলিভারির সার্বিক চিত্র' },
+          { id: 'orders', label: 'অর্ডার ও ডেলিভারি', shortLabel: 'অর্ডার', icon: 'truck', subtitle: 'কাস্টমার অর্ডার, কুরিয়ার ট্র্যাকিং ও COD পেমেন্ট' },
+          { id: 'products', label: 'প্যাকেজ ও স্টক', shortLabel: 'স্টক', icon: 'package', subtitle: 'মধুর প্যাকেজ সাইজ, দাম ও মজুদ নিয়ন্ত্রণ' },
+          { id: 'reviews', label: 'কাস্টমার রিভিউ', shortLabel: 'রিভিউ', icon: 'star', subtitle: 'ক্রেতাদের মতামত ও রেটিং ব্যবস্থাপনা' },
+          { id: 'settings', label: 'ওয়েবসাইট সেটিংস', shortLabel: 'সেটিংস', icon: 'settings', subtitle: 'অফার ব্যানার, হটলাইন ও ব্র্যান্ড তথ্য' }
+        ],
+
+        orderStatusFilter: 'সব অর্ডার',
+        orderSearch: '',
+        newOrderModal: false,
+        orderForm: { customerName: '', phone: '', address: '', packageId: 'pkg_1kg', courier: 'পাঠাও কুরিয়ার' },
+
+        packages: [],
+        orders: [],
+        reviews: [],
+        newReview: { name: '', city: '', comment: '' },
+        siteSettings: {
+          brandName: 'বনভূমি অর্গানিক',
+          hotline: '০১৭১১-০০০০০০',
+          offerBanner: '২ কেজি কম্বো প্যাকে সারা বাংলাদেশে সম্পূর্ণ ফ্রি হোম ডেলিভারি + ১০০% ক্যাশ অন ডেলিভারি!'
+        },
+
+        toBn(num) {
+          const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+          return Number(num || 0).toLocaleString('en-US').replace(/\d/g, (d) => digits[d]);
+        },
+
+        formatTaka(amount) {
+          return '৳' + this.toBn(Math.round(Number(amount) || 0));
+        },
+
+        get currentTabTitle() {
+          return (this.menuItems.find((m) => m.id === this.activeTab) || this.menuItems[0]).label;
+        },
+
+        get currentTabSubtitle() {
+          return (this.menuItems.find((m) => m.id === this.activeTab) || this.menuItems[0]).subtitle;
+        },
+
+        get pendingOrdersCount() {
+          return this.orders.filter((o) => o.deliveryStatus !== 'ডেলিভারি সম্পন্ন').length;
+        },
+
+        get filteredOrders() {
+          return this.orders.filter((o) => {
+            const matchStatus = this.orderStatusFilter === 'সব অর্ডার' || o.deliveryStatus === this.orderStatusFilter;
+            const q = this.orderSearch.trim().toLowerCase();
+            const matchQuery = !q || o.customerName.toLowerCase().includes(q) || o.phone.includes(q) || o.orderId.toLowerCase().includes(q);
+            return matchStatus && matchQuery;
+          });
+        },
+
+        get metrics() {
+          const totalRevenue = this.orders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+          const netProfit = Math.round(totalRevenue * 0.44);
+          const codPendingOrders = this.orders.filter((o) => o.paymentStatus !== 'পরিশোধিত');
+          const codPendingAmount = codPendingOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+          return {
+            totalRevenue,
+            netProfit,
+            codPendingCount: codPendingOrders.length,
+            codPendingAmount
+          };
+        },
+
+        statusBadgeClass(status) {
+          if (status === 'ডেলিভারি সম্পন্ন') return 'bg-emerald-100 text-emerald-800';
+          if (status === 'কুরিয়ারে পাঠানো হয়েছে') return 'bg-sky-100 text-sky-800';
+          if (status === 'প্যাকেজিং সম্পন্ন') return 'bg-amber-100 text-amber-800';
+          return 'bg-rose-100 text-rose-800';
+        },
+
+        initDashboard() {
+          this.loadData();
+          this.$nextTick(() => {
+            if (window.lucide) window.lucide.createIcons();
+            if (this.isLoggedIn && this.activeTab === 'overview') this.renderCharts();
+          });
+        },
+
+        loadData() {
+          const savedPkgs = JSON.parse(localStorage.getItem('bonobhumi_packages') || 'null');
+          this.packages = savedPkgs || [
+            { id: 'pkg_500g', title: '৫০০ গ্রাম ট্রায়াল প্যাক', subtitle: 'কাঁচের জার • ১ জনের ১ মাসের জন্য', badge: 'ট্রায়াল প্যাক', price: 680, shipping: 70, stock: 42 },
+            { id: 'pkg_1kg', title: '১ কেজি ফ্যামিলি প্যাক', subtitle: 'কাঁচের জার • সর্বাধিক বিক্রিত', badge: 'জনপ্রিয় 🔥', price: 1270, shipping: 60, stock: 65 },
+            { id: 'pkg_2kg', title: '২ কেজি মেগা কম্বো', subtitle: '১ কেজি × ২ জার • ফ্রি ডেলিভারি', badge: 'ফ্রি ডেলিভারি 🚚', price: 2390, shipping: 0, stock: 28 }
+          ];
+
+          const savedOrders = JSON.parse(localStorage.getItem('bonobhumi_orders') || 'null');
+          this.orders = savedOrders || [
+            { id: 'o1', orderId: 'BN-২০২৬-১০৪', customerName: 'নুসরাত জাহান', phone: '01712-445566', address: 'সেক্টর ৭, উত্তরা, ঢাকা', packageName: '১ কেজি ফ্যামিলি প্যাক', totalAmount: 1330, deliveryStatus: 'ডেলিভারি সম্পন্ন', paymentStatus: 'পরিশোধিত', courier: 'পাঠাও কুরিয়ার' },
+            { id: 'o2', orderId: 'BN-২০২৬-১০৫', customerName: 'মাহমুদুল হাসান', phone: '01819-778899', address: 'আগ্রাবাদ, চট্টগ্রাম', packageName: '২ কেজি মেগা কম্বো', totalAmount: 2390, deliveryStatus: 'কুরিয়ারে পাঠানো হয়েছে', paymentStatus: 'COD বাকি', courier: 'স্টেডফাস্ট কুরিয়ার' },
+            { id: 'o3', orderId: 'BN-২০২৬-১০৬', customerName: 'সাবরিনা আক্তার', phone: '01911-223344', address: 'ঝিলটুলী, ফরিদপুর সদর', packageName: '১ কেজি ফ্যামিলি প্যাক', totalAmount: 1330, deliveryStatus: 'প্যাকেজিং সম্পন্ন', paymentStatus: 'COD বাকি', courier: 'স্টেডফাস্ট কুরিয়ার' },
+            { id: 'o4', orderId: 'BN-২০২৬-১০৭', customerName: 'তানভীর আহমেদ', phone: '01675-990011', address: 'ধানমন্ডি রোড ৫, ঢাকা', packageName: '৫০০ গ্রাম ট্রায়াল প্যাক', totalAmount: 750, deliveryStatus: 'নতুন অর্ডার', paymentStatus: 'COD বাকি', courier: 'পাঠাও কুরিয়ার' }
+          ];
+
+          const savedReviews = JSON.parse(localStorage.getItem('bonobhumi_reviews') || 'null');
+          this.reviews = savedReviews || [
+            { id: 'r1', name: 'নুসরাত জাহান', city: 'উত্তরা, ঢাকা • ১ কেজি জার', comment: 'জারের মুখ খোলার সাথে সাথেই সুন্দরবনের ফুলের আসল ঘ্রাণ পাওয়া যায়।' },
+            { id: 'r2', name: 'মাহমুদুল হাসান', city: 'চট্টগ্রাম শহর • ২ কেজি কম্বো', comment: 'প্যাকিং আর ডেলিভারি সার্ভিস দারুণ। শতভাগ খাঁটি চাকের মধু।' },
+            { id: 'r3', name: 'সাবরিনা আক্তার', city: 'ফরিদপুর সদর • ১ কেজি জার', comment: 'আমার আব্বু-আম্মু প্রতিদিন সকালে এই মধু খান। নিঃসন্দেহে সেরা।' }
+          ];
+
+          const savedSettings = JSON.parse(localStorage.getItem('bonobhumi_settings') || 'null');
+          if (savedSettings) this.siteSettings = savedSettings;
+        },
+
+        persistOrders() {
+          localStorage.setItem('bonobhumi_orders', JSON.stringify(this.orders));
+        },
+
+        handleLogin() {
+          if (this.loginInput.id.trim() === 'admin' && this.loginInput.pass.trim() === 'admin') {
+            this.isLoggedIn = true;
+            this.loginError = '';
+            sessionStorage.setItem('bonobhumi_admin_ok', 'true');
+            this.notify('স্বাগতম! ড্যাশবোর্ডে সফলভাবে প্রবেশ করেছেন।');
+            this.$nextTick(() => {
+              if (window.lucide) window.lucide.createIcons();
+              this.renderCharts();
+            });
+          } else {
+            this.loginError = 'ভুল আইডি বা পাসওয়ার্ড! সঠিক তথ্য দিন (admin / admin)';
+          }
+        },
+
+        logout() {
+          this.isLoggedIn = false;
+          sessionStorage.removeItem('bonobhumi_admin_ok');
+        },
+
+        switchTab(tabId) {
+          this.activeTab = tabId;
+          this.$nextTick(() => {
+            if (window.lucide) window.lucide.createIcons();
+            if (tabId === 'overview') this.renderCharts();
+          });
+        },
+
+        toggleDark() {
+          this.darkMode = !this.darkMode;
+          localStorage.setItem('bonobhumi_dark', this.darkMode);
+          this.$nextTick(() => {
+            if (window.lucide) window.lucide.createIcons();
+            if (this.activeTab === 'overview') this.renderCharts();
+          });
+        },
+
+        openNewOrderModal() {
+          this.orderForm = { customerName: '', phone: '', address: '', packageId: this.packages[1]?.id || 'pkg_1kg', courier: 'পাঠাও কুরিয়ার' };
+          this.newOrderModal = true;
+          this.$nextTick(() => { if (window.lucide) window.lucide.createIcons(); });
+        },
+
+        createOrder() {
+          const pkg = this.packages.find((p) => p.id === this.orderForm.packageId) || this.packages[0];
+          const nextNum = 108 + this.orders.length;
+          this.orders.unshift({
+            id: 'ord_' + Date.now(),
+            orderId: 'BN-২০২৬-' + this.toBn(nextNum),
+            customerName: this.orderForm.customerName,
+            phone: this.orderForm.phone,
+            address: this.orderForm.address,
+            packageName: pkg.title,
+            totalAmount: pkg.price + pkg.shipping,
+            deliveryStatus: 'নতুন অর্ডার',
+            paymentStatus: 'COD বাকি',
+            courier: this.orderForm.courier
+          });
+          if (pkg.stock > 0) pkg.stock--;
+          localStorage.setItem('bonobhumi_packages', JSON.stringify(this.packages));
+          this.persistOrders();
+          this.newOrderModal = false;
+          this.notify('নতুন অর্ডার সফলভাবে যোগ করা হয়েছে!');
+          this.$nextTick(() => {
+            if (window.lucide) window.lucide.createIcons();
+            if (this.activeTab === 'overview') this.renderCharts();
+          });
+        },
+
+        updateOrderStatus(id, status) {
+          const ord = this.orders.find((o) => o.id === id);
+          if (!ord) return;
+          ord.deliveryStatus = status;
+          this.persistOrders();
+          this.notify(`অর্ডার স্ট্যাটাস "${status}" আপডেট হয়েছে।`);
+        },
+
+        markPaid(id) {
+          const ord = this.orders.find((o) => o.id === id);
+          if (!ord) return;
+          ord.paymentStatus = 'পরিশোধিত';
+          this.persistOrders();
+          this.notify('COD পেমেন্ট পরিশোধিত হিসেবে সংরক্ষিত হয়েছে!');
+        },
+
+        deleteOrder(id) {
+          this.orders = this.orders.filter((o) => o.id !== id);
+          this.persistOrders();
+          this.notify('অর্ডারটি তালিকা থেকে মুছে ফেলা হয়েছে।');
+        },
+
+        savePackages() {
+          localStorage.setItem('bonobhumi_packages', JSON.stringify(this.packages));
+          this.notify('প্যাকেজের দাম ও স্টক আপডেট হয়েছে!');
+        },
+
+        addReview() {
+          this.reviews.unshift({
+            id: 'rev_' + Date.now(),
+            name: this.newReview.name,
+            city: this.newReview.city,
+            comment: this.newReview.comment
+          });
+          localStorage.setItem('bonobhumi_reviews', JSON.stringify(this.reviews));
+          this.newReview = { name: '', city: '', comment: '' };
+          this.notify('নতুন কাস্টমার রিভিউ যোগ করা হয়েছে!');
+        },
+
+        deleteReview(id) {
+          this.reviews = this.reviews.filter((r) => r.id !== id);
+          localStorage.setItem('bonobhumi_reviews', JSON.stringify(this.reviews));
+          this.notify('রিভিউ মুছে ফেলা হয়েছে।');
+        },
+
+        saveSiteSettings() {
+          localStorage.setItem('bonobhumi_settings', JSON.stringify(this.siteSettings));
+          this.notify('ওয়েবসাইট সেটিংস সফলভাবে সেভ হয়েছে!');
+        },
+
+        notify(msg) {
+          this.toastMsg = msg;
+          setTimeout(() => { this.toastMsg = ''; }, 3200);
+        },
+
+        renderCharts() {
+          if (!window.Chart) return;
+          const textColor = this.darkMode ? '#cbd5e1' : '#334155';
+
+          const ctx1 = document.getElementById('weeklySalesChart');
+          if (ctx1) {
+            if (weeklyChart) weeklyChart.destroy();
+            weeklyChart = new Chart(ctx1, {
+              type: 'bar',
+              data: {
+                labels: ['শনি', 'রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'আজ'],
+                datasets: [
+                  {
+                    label: 'মোট বিক্রি (৳)',
+                    data: [4200, 5800, 5100, 7400, 6900, 8900, Math.max(4500, this.metrics.totalRevenue)],
+                    backgroundColor: '#15803d',
+                    borderRadius: 10
+                  },
+                  {
+                    label: 'নিট লাভ (৳)',
+                    data: [1850, 2550, 2240, 3250, 3030, 3910, Math.max(1980, this.metrics.netProfit)],
+                    backgroundColor: '#f59e0b',
+                    borderRadius: 10
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: textColor, font: { family: '"Hind Siliguri"' } } } },
+                scales: {
+                  x: { ticks: { color: textColor }, grid: { display: false } },
+                  y: { ticks: { color: textColor } }
+                }
+              }
+            });
+          }
+
+          const ctx2 = document.getElementById('packageShareChart');
+          if (ctx2) {
+            if (packageChart) packageChart.destroy();
+            packageChart = new Chart(ctx2, {
+              type: 'doughnut',
+              data: {
+                labels: ['৫০০ গ্রাম প্যাক', '১ কেজি ফ্যামিলি প্যাক', '২ কেজি মেগা কম্বো'],
+                datasets: [{
+                  data: [22, 48, 30],
+                  backgroundColor: ['#0284c7', '#15803d', '#f59e0b'],
+                  borderWidth: 0
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                  legend: { position: 'bottom', labels: { color: textColor, font: { family: '"Hind Siliguri"' } } }
+                }
+              }
+            });
+          }
+        }
+      };
+    }
+  </script>
+</body>
+</html>
